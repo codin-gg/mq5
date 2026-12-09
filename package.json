@@ -1,4 +1,38 @@
 {
   "name": "mq5",
-  "version": "0.0.0-draft.0"
+  "version": "0.0.0-draft.0",
+  "description": "Zero-dependency ES2026 MQTT 5.0 wire codec, streaming parser, client, and in-memory server for Node.js",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "lib/"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage",
+    "lint": "eslint ."
+  },
+  "keywords": [
+    "mqtt",
+    "mqtt5",
+    "mqttv5",
+    "iot",
+    "broker",
+    "client",
+    "codec"
+  ],
+  "author": "Ivo von Putzer Reibegg <ivo.putzer@gmail.com>",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "neostandard": "^0.14.2"
+  }
 }
