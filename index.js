@@ -4,3 +4,4 @@ export { encodeUtf8, decodeUtf8, encodeBinary, decodeBinary } from './lib/utf8.j
 export { encodeProperties, decodeProperties } from './lib/props.js'
 export { encode, decode } from './lib/codec.js'
 export { MqttParser, createParser } from './lib/parser.js'
+export { validateTopic, validateFilter, matchTopic } from './lib/topic.js'
