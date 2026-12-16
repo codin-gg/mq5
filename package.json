@@ -12,7 +12,7 @@
     "lib/"
   ],
   "scripts": {
-    "test": "node --test test/primitives.test.js test/codec.test.js test/topic.test.js test/client.test.js",
+    "test": "node --test",
     "test:coverage": "node --test --experimental-test-coverage",
     "lint": "eslint ."
   },
