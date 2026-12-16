@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import { spawnSync, spawn } from 'node:child_process'
 import { createServer, MqttClient } from '../index.js'
 
-const hasMosquittoCli = spawnSync('mosquitto_pub', ['--help'], { stdio: 'ignore' }).status === 0
-const hasMosquittoBroker = spawnSync('mosquitto', ['-h'], { stdio: 'ignore' }).status !== null &&
-  spawnSync('which', ['mosquitto'], { stdio: 'ignore' }).status === 0
+const hasMosquittoCli = spawnSync('mosquitto_pub', ['--help'], { stdio: 'ignore' }).status !== null
+const mosquittoBin = ['mosquitto', '/opt/homebrew/sbin/mosquitto', '/usr/local/sbin/mosquitto', '/usr/sbin/mosquitto']
+  .find((bin) => spawnSync(bin, ['-h'], { stdio: 'ignore' }).status !== null)
+const hasMosquittoBroker = Boolean(mosquittoBin)
 
 describe('External MQTT 5.0 Reference Interop (Eclipse Mosquitto)', () => {
   it('accepts QoS 2 publish with user-properties from native mosquitto_pub -V mqttv5 into MqttServer', { skip: !hasMosquittoCli }, async () => {
@@ -36,10 +37,34 @@ describe('External MQTT 5.0 Reference Interop (Eclipse Mosquitto)', () => {
     assert.deepEqual(msg.properties.userProperties, [['lang', 'c']])
   })
 
+  it('delivers retained QoS 2 publish from MqttServer to native mosquitto_sub -V mqttv5', { skip: !hasMosquittoCli }, async () => {
+    await using server = createServer()
+    const port = await server.listen(0, '127.0.0.1')
+
+    await using pub = new MqttClient({ host: '127.0.0.1', port })
+    await pub.connect()
+    await pub.publish('interop/node-server', 'hello-from-node', { qos: 2, retain: true })
+
+    const proc = spawn('mosquitto_sub', [
+      '-h', '127.0.0.1',
+      '-p', String(port),
+      '-V', 'mqttv5',
+      '-q', '2',
+      '-C', '1',
+      '-t', 'interop/node-server'
+    ])
+
+    let out = ''
+    proc.stdout.on('data', (d) => { out += d.toString() })
+    const [exitCode] = await new Promise((resolve) => proc.on('close', (code) => resolve([code])))
+    assert.equal(exitCode, 0)
+    assert.equal(out.trim(), 'hello-from-node')
+  })
+
   it('connects MqttClient to native mosquitto broker with MQTT 5.0 QoS 2 & Topic Aliases', { skip: !hasMosquittoBroker }, async () => {
     // Ephemeral port discovery via temporary server or fixed high port
     const port = 18830 + Math.floor(Math.random() * 1000)
-    const broker = spawn('mosquitto', ['-p', String(port)])
+    const broker = spawn(mosquittoBin, ['-p', String(port)])
 
     await new Promise((resolve) => setTimeout(resolve, 250))
 
