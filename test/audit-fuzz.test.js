@@ -103,6 +103,16 @@ describe('Phase 1 Audit: RFC Conformance & Hostile Wire Fuzzing', () => {
       () => decode(rxZero),
       (err) => err instanceof MqttError && err.reasonCode === REASON.PROTOCOL_ERROR
     )
+
+    // CONNACK maximumQoS (0x24) >= 2 -> 0x82 Protocol Error (OASIS 3.2.2.3.4)
+    assert.throws(
+      () => encode({ type: 'CONNACK', reasonCode: 0x00, properties: { maximumQoS: 2 } }),
+      (err) => err instanceof MqttError && err.reasonCode === REASON.PROTOCOL_ERROR
+    )
+    assert.throws(
+      () => decode(Buffer.from([0x20, 0x05, 0x00, 0x00, 0x02, 0x24, 0x02])),
+      (err) => err instanceof MqttError && err.reasonCode === REASON.PROTOCOL_ERROR
+    )
   })
 
   it('enforces PUBLISH RFC invariants (empty topic without alias 0x82, topicAlias 0 0x82, QoS 0 dup 0x81)', () => {

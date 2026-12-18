@@ -44,7 +44,7 @@ describe('Wire Codec & Streaming MqttParser', () => {
         properties: {
           sessionExpiryInterval: 120,
           receiveMaximum: 16,
-          maximumQoS: 2,
+          maximumQoS: 1,
           retainAvailable: 1,
           maximumPacketSize: 65536,
           assignedClientIdentifier: 'srv-id',
