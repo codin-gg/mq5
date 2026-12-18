@@ -174,4 +174,26 @@ describe('Phase 2 Audit: State Machine Leaks, Backpressure & Hang Risks', () => 
     assert.equal(newPeer.rx[0].type, 'CONNACK')
     assert.equal(newPeer.rx[0].reasonCode, REASON.SUCCESS)
   })
+
+  it('enforces CONNACK maximumQoS (0x9B) and retainAvailable=0 (0x9A) on outbound client publishes', async () => {
+    const w = makeWire()
+    await using c = new MqttClient({ connectTransport: () => w.clientSide })
+    const pConn = c.connect()
+    w.s2c.write(encode({
+      type: 'CONNACK',
+      sessionPresent: false,
+      reasonCode: 0x00,
+      properties: { maximumQoS: 1, retainAvailable: 0 }
+    }))
+    await pConn
+
+    await assert.rejects(
+      () => c.publish('cap/qos', 'hi', { qos: 2 }),
+      (err) => err instanceof MqttError && err.reasonCode === REASON.QOS_NOT_SUPPORTED
+    )
+    await assert.rejects(
+      () => c.publish('cap/ret', 'hi', { qos: 0, retain: true }),
+      (err) => err instanceof MqttError && err.reasonCode === REASON.RETAIN_NOT_SUPPORTED
+    )
+  })
 })
