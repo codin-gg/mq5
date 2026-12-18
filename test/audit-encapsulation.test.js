@@ -59,12 +59,14 @@ describe('Phase 4 Audit: Encapsulation, Packaging & README Smoke Test', () => {
       properties: { userProperties: [['unit', 'W']] }
     })
 
+    let count = 0
     for await (const msg of sub) {
       assert.equal(msg.topic, 'telemetry/east/watts')
       assert.equal(msg.payload.toString(), '1420')
       assert.deepEqual(msg.properties.userProperties, [['unit', 'W']])
-      break
+      if (++count === 1) break
     }
+    assert.equal(count, 1)
 
     // WebSocket example
     await using broker = createServer()
