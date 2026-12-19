@@ -196,4 +196,70 @@ describe('Phase 2 Audit: State Machine Leaks, Backpressure & Hang Risks', () => 
       (err) => err instanceof MqttError && err.reasonCode === REASON.RETAIN_NOT_SUPPORTED
     )
   })
+
+  it('drops oversized server deliveries per client maximumPacketSize and strips problem info when requestProblemInformation=0', async () => {
+    await using server = createServer({
+      authorizePublish: (_c, pkt) => pkt.topic !== 'nope'
+    })
+
+    const attach = () => {
+      const c2s = new PassThrough()
+      const s2c = new PassThrough()
+      const srv = new Duplex({
+        read () {},
+        write (chunk, enc, cb) { s2c.write(chunk, enc, cb) },
+        final (cb) { s2c.end(); cb() }
+      })
+      c2s.on('data', (c) => srv.push(c))
+      const client = new Duplex({
+        read () {},
+        write (chunk, enc, cb) { c2s.write(chunk, enc, cb) },
+        final (cb) { c2s.end(); cb() }
+      })
+      s2c.on('data', (c) => client.push(c))
+      const session = server.handleStream(srv)
+      return { client, s2c, session }
+    }
+
+    const subTransport = attach()
+    await using subClient = new MqttClient({
+      clientId: 'capped-sub',
+      maximumPacketSize: 40,
+      properties: { requestProblemInformation: 0 },
+      connectTransport: () => subTransport.client
+    })
+    await subClient.connect()
+    const sub = await subClient.subscribe('cap/+', { qos: 1 })
+    const iter = sub[Symbol.asyncIterator]()
+
+    // Verify server strips reasonString/userProperties on ACK when requestProblemInformation=0 or oversized
+    const ackCapture = []
+    const p = createParser()
+    subTransport.s2c.on('data', (d) => ackCapture.push(...p.push(d)))
+    subTransport.session.send({
+      type: 'PUBACK',
+      packetId: 500,
+      reasonCode: REASON.NOT_AUTHORIZED,
+      properties: { reasonString: 'detailed secret failure', userProperties: [['trace', '12345']] }
+    })
+    const sentAck = ackCapture.find((x) => x.type === 'PUBACK' && x.packetId === 500)
+    assert.ok(sentAck)
+    assert.equal(sentAck.properties.reasonString, undefined)
+    assert.equal(sentAck.properties.userProperties, undefined)
+
+    await using pubClient = new MqttClient({
+      clientId: 'uncapped-pub',
+      connectTransport: () => attach().client
+    })
+    await pubClient.connect()
+
+    // 80-byte payload exceeds subClient's maximumPacketSize=40 -> must be dropped for subClient without disconnecting it!
+    await pubClient.publish('cap/1', 'X'.repeat(80), { qos: 1 })
+    // Subsequent small payload fits within 40 bytes -> delivered normally!
+    await pubClient.publish('cap/1', 'tiny', { qos: 1 })
+
+    const delivered = (await iter.next()).value
+    assert.equal(delivered.payload.toString(), 'tiny')
+    assert.equal(subClient.connected, true)
+  })
 })
