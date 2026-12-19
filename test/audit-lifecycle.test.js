@@ -301,4 +301,86 @@ describe('Phase 2 Audit: State Machine Leaks, Backpressure & Hang Risks', () => 
     const m2 = (await it2.next()).value
     assert.equal(m2.topic, 'exp/live')
   })
+
+  it('enforces inbound receiveMaximum (0x93), isolates mid-QoS2 subscriber drops, and disables timers on keepAlive=0', async () => {
+    // 1. Client inbound receiveMaximum=1 -> 2nd concurrent QoS 2 PUBLISH triggers DISCONNECT(0x93)
+    const w = makeWire()
+    const c = new MqttClient({ receiveMaximum: 1, keepAlive: 0, keepAliveScaleMs: 5, connectTransport: () => w.clientSide })
+    c.on('error', () => {})
+    const pConn = c.connect()
+    w.s2c.write(encode({ type: 'CONNACK', sessionPresent: false, reasonCode: 0x00 }))
+    await pConn
+
+    // keepAlive=0 must NOT schedule PINGREQ even with keepAliveScaleMs=5
+    await new Promise((resolve) => setTimeout(resolve, 25))
+    assert.equal(w.sent.some((p) => p.type === 'PINGREQ'), false)
+
+    const clientClosed = new Promise((resolve) => c.once('close', resolve))
+    w.s2c.write(encode({ type: 'PUBLISH', qos: 2, packetId: 1, topic: 'rx/1', payload: 'a' }))
+    w.s2c.write(encode({ type: 'PUBLISH', qos: 2, packetId: 2, topic: 'rx/2', payload: 'b' }))
+    await clientClosed
+    const cDisc = w.sent.find((p) => p.type === 'DISCONNECT')
+    assert.ok(cDisc, 'client must send DISCONNECT(0x93)')
+    assert.equal(cDisc.reasonCode, REASON.RECEIVE_MAXIMUM_EXCEEDED)
+
+    // 2. Server inbound receiveMaximum=1 + mid-QoS2 subscriber drop isolation + keepAlive=0
+    await using server = createServer({ receiveMaximum: 1, keepAliveScaleMs: 5 })
+    const attachRaw = () => {
+      const c2s = new PassThrough()
+      const s2c = new PassThrough()
+      const srv = new Duplex({ read () {}, write (ch, e, cb) { s2c.write(ch, e, cb) }, final (cb) { s2c.end(); cb() } })
+      c2s.on('data', (ch) => srv.push(ch))
+      const cli = new Duplex({ read () {}, write (ch, e, cb) { c2s.write(ch, e, cb) }, final (cb) { c2s.end(); cb() } })
+      s2c.on('data', (ch) => cli.push(ch))
+      const parser = createParser()
+      const rx = []
+      s2c.on('data', (ch) => rx.push(...parser.push(ch)))
+      const session = server.handleStream(srv)
+      return { c2s, s2c, srv, cli, rx, session }
+    }
+
+    // Raw hostile publisher blasts 2 concurrent QoS 2 publishes into receiveMaximum=1 server -> DISCONNECT(0x93)
+    const hostile = attachRaw()
+    const hostileDone = new Promise((resolve) => hostile.srv.once('finish', resolve))
+    hostile.c2s.write(encode({ type: 'CONNECT', clientId: 'hostile-pub', keepAlive: 0 }))
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    assert.equal(hostile.rx[0].properties.receiveMaximum, 1)
+    hostile.c2s.write(encode({ type: 'PUBLISH', qos: 2, packetId: 10, topic: 'h/1', payload: '1' }))
+    hostile.c2s.write(encode({ type: 'PUBLISH', qos: 2, packetId: 11, topic: 'h/2', payload: '2' }))
+    await hostileDone
+    const sDisc = hostile.rx.find((p) => p.type === 'DISCONNECT')
+    assert.ok(sDisc)
+    assert.equal(sDisc.reasonCode, REASON.RECEIVE_MAXIMUM_EXCEEDED)
+
+    // Mid-QoS2 subscriber drop after PUBREC (before PUBCOMP) leaves healthy subscriber unaffected
+    const flaky = attachRaw()
+    flaky.c2s.write(encode({ type: 'CONNECT', clientId: 'flaky-sub', keepAlive: 0 }))
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    flaky.c2s.write(encode({ type: 'SUBSCRIBE', packetId: 1, subscriptions: [{ topicFilter: 'iso/#', qos: 2 }] }))
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    await using healthy = new MqttClient({ clientId: 'healthy-sub', keepAlive: 0, connectTransport: () => attachRaw().cli })
+    await healthy.connect()
+    const hSub = await healthy.subscribe('iso/#', { qos: 2 })
+    const hIter = hSub[Symbol.asyncIterator]()
+
+    await using pub = new MqttClient({ clientId: 'good-pub', keepAlive: 0, connectTransport: () => attachRaw().cli })
+    await pub.connect()
+    await pub.publish('iso/1', 'm1', { qos: 2 })
+
+    const pubToFlaky = flaky.rx.find((p) => p.type === 'PUBLISH')
+    assert.ok(pubToFlaky)
+    flaky.c2s.write(encode({ type: 'PUBREC', packetId: pubToFlaky.packetId, reasonCode: 0x00 }))
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    assert.ok(flaky.rx.some((p) => p.type === 'PUBREL'))
+    // Abruptly drop flaky subscriber before PUBCOMP
+    const flakyClosed = new Promise((resolve) => flaky.srv.once('close', resolve))
+    flaky.srv.destroy()
+    await flakyClosed
+    assert.equal(flaky.session.outPending.size, 0)
+
+    assert.equal((await hIter.next()).value.payload.toString(), 'm1')
+    await pub.publish('iso/2', 'm2', { qos: 2 })
+    assert.equal((await hIter.next()).value.payload.toString(), 'm2')
+  })
 })
