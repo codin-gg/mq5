@@ -262,4 +262,43 @@ describe('Phase 2 Audit: State Machine Leaks, Backpressure & Hang Risks', () => 
     assert.equal(delivered.payload.toString(), 'tiny')
     assert.equal(subClient.connected, true)
   })
+
+  it('decrements messageExpiryInterval on retained messages and evicts expired entries (MQTT-3.3.2-16)', async () => {
+    let clockMs = 1_000
+    await using server = createServer({ now: () => clockMs })
+
+    const attach = () => {
+      const c2s = new PassThrough()
+      const s2c = new PassThrough()
+      const srv = new Duplex({ read () {}, write (c, e, cb) { s2c.write(c, e, cb) }, final (cb) { s2c.end(); cb() } })
+      c2s.on('data', (c) => srv.push(c))
+      const cli = new Duplex({ read () {}, write (c, e, cb) { c2s.write(c, e, cb) }, final (cb) { c2s.end(); cb() } })
+      s2c.on('data', (c) => cli.push(c))
+      server.handleStream(srv)
+      return cli
+    }
+
+    await using pub = new MqttClient({ clientId: 'exp-pub', connectTransport: attach })
+    await pub.connect()
+    await pub.publish('exp/item', 'fresh', { qos: 1, retain: true, properties: { messageExpiryInterval: 10 } })
+
+    // Advance 3.4s -> late subscriber receives remaining messageExpiryInterval = 7
+    clockMs = 4_400
+    await using sub1 = new MqttClient({ clientId: 'exp-sub1', connectTransport: attach })
+    await sub1.connect()
+    const s1 = await sub1.subscribe('exp/#', { qos: 1 })
+    const m1 = (await s1[Symbol.asyncIterator]().next()).value
+    assert.equal(m1.payload.toString(), 'fresh')
+    assert.equal(m1.properties.messageExpiryInterval, 7)
+
+    // Advance to 11.5s (elapsed 10s >= 10s) -> evicted, late subscriber receives nothing retained
+    clockMs = 11_500
+    await using sub2 = new MqttClient({ clientId: 'exp-sub2', connectTransport: attach })
+    await sub2.connect()
+    const s2 = await sub2.subscribe('exp/#', { qos: 1 })
+    const it2 = s2[Symbol.asyncIterator]()
+    await pub.publish('exp/live', 'marker', { qos: 1 })
+    const m2 = (await it2.next()).value
+    assert.equal(m2.topic, 'exp/live')
+  })
 })
