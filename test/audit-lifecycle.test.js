@@ -247,6 +247,28 @@ describe('Phase 2 Audit: State Machine Leaks, Backpressure & Hang Risks', () => 
     assert.equal(sentAck.properties.reasonString, undefined)
     assert.equal(sentAck.properties.userProperties, undefined)
 
+    // Also verify problemInfo=1 client still gets reasonString/userProperties stripped on ACK when needed to fit maximumPacketSize
+    const probTransport = attach()
+    await using probClient = new MqttClient({
+      clientId: 'prob-capped',
+      maximumPacketSize: 24,
+      connectTransport: () => probTransport.client
+    })
+    await probClient.connect()
+    const probCapture = []
+    const p2 = createParser()
+    probTransport.s2c.on('data', (d) => probCapture.push(...p2.push(d)))
+    probTransport.session.send({
+      type: 'PUBACK',
+      packetId: 501,
+      reasonCode: REASON.NOT_AUTHORIZED,
+      properties: { reasonString: 'too long to fit inside 24 bytes', userProperties: [['k', 'v']] }
+    })
+    await new Promise((resolve) => setImmediate(resolve))
+    const fitAck = probCapture.find((x) => x.type === 'PUBACK' && x.packetId === 501)
+    assert.ok(fitAck)
+    assert.equal(fitAck.properties.reasonString, undefined)
+
     await using pubClient = new MqttClient({
       clientId: 'uncapped-pub',
       connectTransport: () => attach().client

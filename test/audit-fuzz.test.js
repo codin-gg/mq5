@@ -200,4 +200,76 @@ describe('Phase 1 Audit: RFC Conformance & Hostile Wire Fuzzing', () => {
     }
     assert.ok(new MqttClient({ connectTransport: () => new PassThrough() }) instanceof MqttClient)
   })
+
+  it('covers codec/property default branches, compact frames, and protocol validation errors', async () => {
+    const { encodeProperties, decodeProperties } = await import('../lib/props.js')
+
+    // Minimal default fields round-trip cleanly
+    assert.equal(decode(encode({ type: 'CONNECT', cleanStart: false, will: { topic: 'w' } })).cleanStart, false)
+    assert.equal(decode(encode({ type: 'CONNACK' })).sessionPresent, false)
+    assert.equal(decode(encode({ type: 'PUBLISH', properties: { topicAlias: 1 } })).qos, 0)
+    assert.equal(decode(encode({ type: 'PUBACK', packetId: 1 })).reasonCode, 0)
+    assert.equal(decode(encode({ type: 'PUBACK', packetId: 1, reasonCode: 0x10 })).reasonCode, 0x10)
+    assert.equal(decode(encode({ type: 'PUBACK', packetId: 1, properties: { reasonString: 'ok' } })).properties.reasonString, 'ok')
+    assert.equal(decode(encode({ type: 'SUBSCRIBE', packetId: 1, subscriptions: [{ topicFilter: 'a' }] })).subscriptions[0].qos, 0)
+
+    // Compact 2-byte CONNACK (omitted property length)
+    assert.deepEqual(decode(Buffer.from([0x20, 0x02, 0x00, 0x00])), { type: 'CONNACK', sessionPresent: false, reasonCode: 0, properties: {} })
+
+    // Invalid encoder inputs
+    for (const badPkt of [
+      null,
+      { type: 'BOGUS' },
+      { type: 'PUBLISH', qos: 3, topic: 'a' },
+      { type: 'PUBLISH', qos: -1, topic: 'a' },
+      { type: 'PUBACK', packetId: 0 },
+      { type: 'PUBACK', packetId: 70_000 }
+    ]) {
+      assert.throws(() => encode(badPkt), (e) => e instanceof MqttError && e.reasonCode === REASON.MALFORMED_PACKET)
+    }
+    for (const protoPkt of [
+      { type: 'PUBLISH', topic: 'a/+' },
+      { type: 'PUBLISH', topic: 'a/#' },
+      { type: 'SUBSCRIBE', packetId: 1, subscriptions: [] },
+      { type: 'UNSUBSCRIBE', packetId: 1, topicFilters: [] },
+      { type: 'SUBACK', packetId: 1, reasonCodes: [] }
+    ]) {
+      assert.throws(() => encode(protoPkt), (e) => e instanceof MqttError && e.reasonCode === REASON.PROTOCOL_ERROR)
+    }
+
+    // Invalid decoder frames (type 0, trailing bytes, bad CONNACK flags, bad protocol name, willRetain without willFlag, wildcard PUBLISH, SUBSCRIBE qos 3, empty SUBACK)
+    for (const badRaw of [
+      Buffer.from([0x00, 0x00]),
+      Buffer.from([0xc0, 0x01, 0x00]),
+      Buffer.from([0x20, 0x02, 0x02, 0x00]),
+      Buffer.from([0x10, 0x0c, 0x00, 0x04, 0x4d, 0x51, 0x54, 0x58, 0x05, 0x02, 0x00, 0x3c, 0x00, 0x00]),
+      Buffer.from([0x10, 0x0d, 0x00, 0x04, 0x4d, 0x51, 0x54, 0x54, 0x05, 0x22, 0x00, 0x3c, 0x00, 0x00, 0x00]),
+      Buffer.from([0x82, 0x07, 0x00, 0x01, 0x00, 0x00, 0x01, 0x61, 0x03])
+    ]) {
+      assert.throws(() => decode(badRaw), (e) => e instanceof MqttError && e.reasonCode === REASON.MALFORMED_PACKET)
+    }
+    for (const protoRaw of [
+      Buffer.from([0x30, 0x05, 0x00, 0x02, 0x61, 0x2b, 0x00]),
+      Buffer.from([0x30, 0x05, 0x00, 0x02, 0x61, 0x23, 0x00]),
+      Buffer.from([0x90, 0x03, 0x00, 0x01, 0x00])
+    ]) {
+      assert.throws(() => decode(protoRaw), (e) => e instanceof MqttError && e.reasonCode === REASON.PROTOCOL_ERROR)
+    }
+
+    // Property edge cases (empty object with undefined value, unknown packetType, multiple subIds on SUBSCRIBE, unknown prop id, truncated scalar values)
+    assert.deepEqual([...encodeProperties({ contentType: undefined }, 'PUBLISH')], [0x00])
+    assert.throws(() => encodeProperties({}, 'BOGUS'), (e) => e.reasonCode === REASON.PROTOCOL_ERROR)
+    assert.throws(() => decodeProperties(Uint8Array.from([0x00]), 0, 'BOGUS'), (e) => e.reasonCode === REASON.PROTOCOL_ERROR)
+    assert.throws(() => encodeProperties({ subscriptionIdentifiers: [1, 2] }, 'SUBSCRIBE'), (e) => e.reasonCode === REASON.PROTOCOL_ERROR)
+    assert.throws(() => encodeProperties({ unknownKey: 1 }, 'PUBLISH'), (e) => e.reasonCode === REASON.PROTOCOL_ERROR)
+    for (const truncProp of [
+      Uint8Array.from([0x02, 0xff, 0x00]), // unknown id
+      Uint8Array.from([0x01, 0x01]), // truncated byte prop
+      Uint8Array.from([0x02, 0x23, 0x00]), // truncated u16 prop
+      Uint8Array.from([0x03, 0x02, 0x00, 0x00]), // truncated u32 prop
+      Uint8Array.from([0x02, 0x0b, 0x80]) // truncated varint prop
+    ]) {
+      assert.throws(() => decodeProperties(truncProp, 0, 'PUBLISH'), (e) => e.reasonCode === REASON.MALFORMED_PACKET)
+    }
+  })
 })
