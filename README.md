@@ -118,8 +118,7 @@ for (const frame of parser.push(wire)) {
 | `lib/codec.js` | Wire packet encoder/decoder across all 15 MQTT 5.0 packet types |
 | `lib/parser.js` | Streaming `MqttParser` with `#buffer` framing and `maximumPacketSize` (`0x95`) |
 | `lib/topic.js` | Zero-regex `validateTopic`, `validateFilter`, and `matchTopic` |
-| `lib/subscription.js` | `AsyncIterable` `Subscription` with `return()` cleanup and `[Symbol.asyncDispose]` |
-| `lib/session.js` | Shared transport opener, packet ID allocator, and directional Topic Alias maps |
+| `lib/session.js` | `AsyncIterable` `Subscription`, transport opener, packet ID allocator, and directional Topic Alias maps |
 | `lib/client.js` | `MqttClient` state machine and `connect()` helper |
 | `lib/server.js` | In-memory `MqttServer` broker (`listen`, `handleStream`, `handleWebSocket`, `handleUpgrade`) |
 | `lib/ws.js` | Zero-dependency WebSocket `Duplex` adapter and RFC 6455 `mqtt` upgrade handler |
