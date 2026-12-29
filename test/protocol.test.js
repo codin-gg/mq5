@@ -70,8 +70,8 @@ describe('Protocol Edge Cases, TLS Loopback & Full API Surface', () => {
   })
 
   it('completes TLS loopback with ephemeral self-signed certificate (mqtts:// & opts.tls)', async () => {
-    const tmpKey = `/tmp/mq5-test-${process.pid}.key`
-    const tmpCert = `/tmp/mq5-test-${process.pid}.crt`
+    const tmpKey = `/tmp/mqisdp-test-${process.pid}.key`
+    const tmpCert = `/tmp/mqisdp-test-${process.pid}.crt`
     const gen = spawnSync('openssl', [
       'req', '-x509', '-newkey', 'rsa:2048', '-nodes',
       '-keyout', tmpKey, '-out', tmpCert, '-days', '1', '-subj', '/CN=127.0.0.1'

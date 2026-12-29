@@ -50,7 +50,7 @@ describe('Wire Codec & Streaming MqttParser', () => {
           assignedClientIdentifier: 'srv-id',
           topicAliasMaximum: 8,
           reasonString: 'welcome',
-          userProperties: [['broker', 'mq5']],
+          userProperties: [['broker', 'mqisdp']],
           wildcardSubscriptionAvailable: 1,
           subscriptionIdentifierAvailable: 1,
           sharedSubscriptionAvailable: 0,

@@ -1,5 +1,5 @@
 {
-  "name": "mq5",
+  "name": "mqisdp",
   "version": "0.1.0",
   "description": "Zero-dependency ES2026 MQTT 5.0 wire codec, streaming parser, client, and in-memory server for Node.js",
   "type": "module",
@@ -16,7 +16,17 @@
     "lcov": "node --test --experimental-test-coverage --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-lines=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info",
     "lint": "eslint ."
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codin-gg/mqisdp.git"
+  },
+  "homepage": "https://github.com/codin-gg/mqisdp#readme",
+  "bugs": {
+    "url": "https://github.com/codin-gg/mqisdp/issues"
+  },
   "keywords": [
+    "mqisdp",
+    "mq5",
     "mqtt",
     "mqtt5",
     "mqttv5",

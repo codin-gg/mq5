@@ -1,14 +1,26 @@
-# mq5
-[![ci](https://img.shields.io/github/actions/workflow/status/codin-gg/mq5/ci.yml?style=flat-square&label=ci)](https://github.com/codin-gg/mq5/actions/workflows/ci.yml)
-[![cd](https://img.shields.io/github/actions/workflow/status/codin-gg/mq5/cd.yml?style=flat-square&label=cd)](https://github.com/codin-gg/mq5/actions/workflows/cd.yml)
+# mqisdp
+[![ci](https://img.shields.io/github/actions/workflow/status/codin-gg/mqisdp/ci.yml?style=flat-square&label=ci)](https://github.com/codin-gg/mqisdp/actions/workflows/ci.yml)
+[![cd](https://img.shields.io/github/actions/workflow/status/codin-gg/mqisdp/cd.yml?style=flat-square&label=cd)](https://github.com/codin-gg/mqisdp/actions/workflows/cd.yml)
 [![dependencies](https://img.shields.io/badge/dependencies-0-blue.svg?style=flat-square&colorB=44CC11)](package.json)
 [![linter](https://img.shields.io/badge/style-neostandard-brightgreen.svg?style=flat-square)](https://github.com/neostandard/neostandard)
-[![coverage](https://img.shields.io/coverallsCoverage/github/codin-gg/mq5?branch=main&style=flat-square)](https://coveralls.io/github/codin-gg/mq5?branch=main)
+[![coverage](https://img.shields.io/coverallsCoverage/github/codin-gg/mqisdp?branch=main&style=flat-square)](https://coveralls.io/github/codin-gg/mqisdp?branch=main)
 [![node](https://img.shields.io/badge/node-24%2B-blue.svg?style=flat-square)](https://nodejs.org/docs/latest-v24.x/api)
-[![version](https://img.shields.io/npm/v/mq5.svg?style=flat-square&colorB=007EC6)](https://www.npmjs.com/package/mq5)
+[![version](https://img.shields.io/npm/v/mqisdp.svg?style=flat-square&colorB=007EC6)](https://www.npmjs.com/package/mqisdp)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square&colorB=007EC6)](https://spdx.org/licenses/MIT)
 
 Zero-dependency, pure ES2026 **MQTT 5.0** (OASIS Standard) wire codec, streaming parser, topic matcher, client (`MqttClient`), in-memory broker (`MqttServer`), and WebSocket subprotocol (`mqtt`) adapter for Node.js (`>=24`).
+
+```bash
+npm install mqisdp
+```
+
+## Why `mqisdp`?
+
+Originally built as **`mq5`**, until npm's similarity filter decided `mq5` looked suspiciously like `md5`.
+
+**`MQIsdp`** (*MQ Integrator SCADA Device Protocol*) is the literal 6-byte magic string (`0x00 0x06 4d 51 49 73 64 70`) sent inside the `CONNECT` header of the original 1999 specification before OASIS shortened it to `MQTT`. Naming a strict, zero-dependency **MQTT 5.0** engine after its 1999 wire ancestor felt right.
+
+> **Typing mnemonic:** **`mq`** · **`is`** · **`dp`** (*"MQ is DP"* — keeps your fingers from typing `mqsidp` at 3 AM).
 
 ## Features
 
@@ -24,7 +36,7 @@ Zero-dependency, pure ES2026 **MQTT 5.0** (OASIS Standard) wire codec, streaming
 ### Client & Server (`await using`)
 
 ```js
-import { createServer, connect } from 'mq5'
+import { createServer, connect } from 'mqisdp'
 
 await using server = createServer({
   authenticate: (_info, username, password) =>
@@ -60,7 +72,7 @@ for await (const msg of sub) {
 
 ```js
 import http from 'node:http'
-import { createServer, connect } from 'mq5'
+import { createServer, connect } from 'mqisdp'
 
 await using broker = createServer()
 const httpServer = http.createServer()
@@ -77,7 +89,7 @@ await client.publish('ui/events', JSON.stringify({ ok: true }), { qos: 1 })
 ### Low-Level Wire Codec & Streaming Parser
 
 ```js
-import { encode, decode, createParser } from 'mq5'
+import { encode, decode, createParser } from 'mqisdp'
 
 const wire = encode({
   type: 'PUBLISH',
