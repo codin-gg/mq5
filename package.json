@@ -28,7 +28,7 @@
   "author": "Ivo von Putzer Reibegg <ivo.putzer@gmail.com>",
   "license": "MIT",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "dependencies": {},
   "devDependencies": {

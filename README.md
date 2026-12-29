@@ -1,6 +1,6 @@
 # mq5
 
-Zero-dependency, pure ES2026 **MQTT 5.0** (OASIS Standard) wire codec, streaming parser, topic matcher, client (`MqttClient`), in-memory broker (`MqttServer`), and WebSocket subprotocol (`mqtt`) adapter for Node.js (`>=22`).
+Zero-dependency, pure ES2026 **MQTT 5.0** (OASIS Standard) wire codec, streaming parser, topic matcher, client (`MqttClient`), in-memory broker (`MqttServer`), and WebSocket subprotocol (`mqtt`) adapter for Node.js (`>=24`).
 
 ## Features
 

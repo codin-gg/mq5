@@ -30,7 +30,7 @@ describe('Phase 4 Audit: Encapsulation, Packaging & README Smoke Test', () => {
     assert.equal(pkg.license, 'MIT')
     assert.deepEqual(pkg.files, ['index.js', 'lib/'])
     assert.deepEqual(pkg.exports, { '.': './index.js' })
-    assert.equal(pkg.engines.node, '>=22')
+    assert.equal(pkg.engines.node, '>=24')
   })
 
   it('executes README.md quick-start TCP, WebSocket, and codec examples end-to-end', async () => {
