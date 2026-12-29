@@ -126,9 +126,9 @@ for (const frame of parser.push(wire)) {
 ## Scripts
 
 ```bash
-npm test              # Unit, state-machine, TCP, WebSocket, and Mosquitto C interop tests
-npm run test:coverage # Coverage report (>= 95% line & function coverage)
-npm run lint          # ESLint + neostandard check
+npm test        # Unit, state-machine, TCP, WebSocket, and Mosquitto C interop tests
+npm run lcov    # Coverage gate (>= 95% line, branch & function) + lcov.info output
+npm run lint    # ESLint + neostandard check
 ```
 
 ## License
