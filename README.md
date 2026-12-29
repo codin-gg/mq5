@@ -141,4 +141,4 @@ npm run lint    # ESLint + neostandard check
 
 ## License
 
-MIT © Ivo von Putzer Reibegg <ivo.putzer@gmail.com>
+[MIT](./LICENSE)
