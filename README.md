@@ -1,4 +1,12 @@
 # mq5
+[![ci](https://img.shields.io/github/actions/workflow/status/codin-gg/mq5/ci.yml?style=flat-square&label=ci)](https://github.com/codin-gg/mq5/actions/workflows/ci.yml)
+[![cd](https://img.shields.io/github/actions/workflow/status/codin-gg/mq5/cd.yml?style=flat-square&label=cd)](https://github.com/codin-gg/mq5/actions/workflows/cd.yml)
+[![dependencies](https://img.shields.io/badge/dependencies-0-blue.svg?style=flat-square&colorB=44CC11)](package.json)
+[![linter](https://img.shields.io/badge/style-neostandard-brightgreen.svg?style=flat-square)](https://github.com/neostandard/neostandard)
+[![coverage](https://img.shields.io/coverallsCoverage/github/codin-gg/mq5?branch=main&style=flat-square)](https://coveralls.io/github/codin-gg/mq5?branch=main)
+[![node](https://img.shields.io/badge/node-24%2B-blue.svg?style=flat-square)](https://nodejs.org/docs/latest-v24.x/api)
+[![version](https://img.shields.io/npm/v/mq5.svg?style=flat-square&colorB=007EC6)](https://www.npmjs.com/package/mq5)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square&colorB=007EC6)](https://spdx.org/licenses/MIT)
 
 Zero-dependency, pure ES2026 **MQTT 5.0** (OASIS Standard) wire codec, streaming parser, topic matcher, client (`MqttClient`), in-memory broker (`MqttServer`), and WebSocket subprotocol (`mqtt`) adapter for Node.js (`>=24`).
 
