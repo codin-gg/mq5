@@ -1,6 +1,6 @@
 {
   "name": "mqisdp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-dependency ES2026 MQTT 5.0 wire codec, streaming parser, client, and in-memory server for Node.js",
   "type": "module",
   "main": "index.js",

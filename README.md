@@ -1,4 +1,4 @@
-# mqisdp
+# mqisdp (mq5)
 [![ci](https://img.shields.io/github/actions/workflow/status/codin-gg/mqisdp/ci.yml?style=flat-square&label=ci)](https://github.com/codin-gg/mqisdp/actions/workflows/ci.yml)
 [![cd](https://img.shields.io/github/actions/workflow/status/codin-gg/mqisdp/cd.yml?style=flat-square&label=cd)](https://github.com/codin-gg/mqisdp/actions/workflows/cd.yml)
 [![dependencies](https://img.shields.io/badge/dependencies-0-blue.svg?style=flat-square&colorB=44CC11)](package.json)
@@ -8,7 +8,7 @@
 [![version](https://img.shields.io/npm/v/mqisdp.svg?style=flat-square&colorB=007EC6)](https://www.npmjs.com/package/mqisdp)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square&colorB=007EC6)](https://spdx.org/licenses/MIT)
 
-Zero-dependency, pure ES2026 **MQTT 5.0** (OASIS Standard) wire codec, streaming parser, topic matcher, client (`MqttClient`), in-memory broker (`MqttServer`), and WebSocket subprotocol (`mqtt`) adapter for Node.js (`>=24`).
+Pure ES2026 **MQTT 5.0** (OASIS Standard) wire codec, streaming parser, topic matcher, client (`MqttClient`), in-memory broker (`MqttServer`), and WebSocket subprotocol (`mqtt`) adapter for Node.js (`>=24`).
 
 ```bash
 npm install mqisdp
@@ -16,11 +16,15 @@ npm install mqisdp
 
 ## Why `mqisdp`?
 
+Formerly `mq5` (killed by npm's `md5` similarity filter). `MQIsdp` is the original 6-byte magic string inside MQTT's legacy `CONNECT` packet. To avoid typing `mqsidp` at 4 AM, just read it as **`mq` • `is` • `dp`** – client and broker at both ends of the socket.
+
+<!--
 Originally built as **`mq5`**, until npm's similarity filter decided `mq5` looked suspiciously like `md5`.
 
 **`MQIsdp`** (*MQ Integrator SCADA Device Protocol*) is the literal 6-byte magic string (`0x00 0x06 4d 51 49 73 64 70`) sent inside the `CONNECT` header of the original 1999 specification before OASIS shortened it to `MQTT`. Naming a strict, zero-dependency **MQTT 5.0** engine after its 1999 wire ancestor felt right.
 
 > **Typing mnemonic:** **`mq`** · **`is`** · **`dp`** (*"MQ is DP"* — keeps your fingers from typing `mqsidp` at 3 AM).
+-->
 
 ## Features
 
