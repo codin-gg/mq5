@@ -13,10 +13,5 @@ permissions:
 jobs:
   npm:
     if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
-    # Pending npm package name ticket/dispute for `mqisdp`
-    # uses: codin-gg/.github/.github/workflows/cd-npm.yml@main
-    # secrets: inherit
-    runs-on: ubuntu-latest
-    steps:
-      - name: Skip npm publish
-        run: echo "Skipping npm publish (pending npm package dispute for mqisdp)"
+    uses: codin-gg/.github/.github/workflows/cd-npm.yml@main
+    secrets: inherit
